@@ -1,0 +1,317 @@
+<!DOCTYPE html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1"><meta name="description" content="Interactive onboarding for ableton-ai — control Ableton Live 12 from LLM clients and the terminal."><title>ableton-ai — Interactive Onboarding</title><link rel="stylesheet" href="/portfolio/ableton-ai/_astro/index.B5Mkk4nr.css"></head><body><div class="progress" aria-hidden="true"><i id="progressbar"></i></div><div class="shell"><aside class="rail"><div class="logo">ableton<span class="tld">-ai</span></div><div class="sub">interactive onboarding</div><nav id="nav"><a href="#overview" data-sec="overview"><span class="tick">✓</span>Overview</a><a href="#how" data-sec="how"><span class="tick">✓</span>How it works</a><a href="#install" data-sec="install"><span class="tick">✓</span>Install</a><a href="#tour" data-sec="tour"><span class="tick">✓</span>CLI tour</a><a href="#ops" data-sec="ops"><span class="tick">✓</span>244 operations</a><a href="#mcp" data-sec="mcp"><span class="tick">✓</span>Talk to Live</a><a href="#safety" data-sec="safety"><span class="tick">✓</span>Safety lab</a><a href="#debug" data-sec="debug"><span class="tick">✓</span>Troubleshoot</a><a href="#ready" data-sec="ready"><span class="tick">✓</span>Ready check</a><a href="#colophon" data-sec="colophon"><span class="tick">✓</span>Colophon</a></nav><div class="meter"><div class="lbl">Explored</div><div class="bar"><i id="meterbar"></i></div><div class="pct"><span id="meterpct">0</span>% · <span id="meterhint">click around to learn</span></div></div></aside><main><section id="overview" class="hero">
+  <div class="aurora" aria-hidden="true"><i></i><i></i><i></i></div>
+  <div class="hero-grid">
+    <div>
+      <p class="eyebrow">Welcome to ableton-ai</p>
+      <h1>Your Ableton Live set, <span class="shimmer">scriptable</span> by terminal &amp; LLM.</h1>
+      <p class="lede">ableton-ai lets <strong>LLM clients</strong> (via MCP) and <strong>your terminal</strong> (via a CLI) control a running copy of <strong>Ableton Live 12</strong> — tempo, clips, notes, devices, mixer, routing, automation and more.</p>
+      <p>Every capability is declared <strong>once</strong> in a shared Go registry and projected to both front-ends automatically — the tool an LLM calls and the command you type are provably the same operation.</p>
+      <div class="badges">
+        <span class="chip"><b>244</b> operations</span>
+        <span class="chip"><b>32</b> areas</span>
+        <span class="chip">MCP stdio + CLI</span>
+        <span class="chip">macOS · Live 12</span>
+        <span class="chip">port <b>9882</b></span>
+      </div>
+      <p class="hint" style="margin-top:22px"><span class="k">→</span> This whole page is a playground. The session grid on the right actually makes sound — press <span class="k">▶</span> and click some clips.</p>
+    </div>
+    <div class="daw" id="daw" data-explore="daw">
+      <div class="daw-top">
+        <span class="dot"></span>
+        <span class="tp"><b id="tempoval">110</b> BPM</span>
+        <input type="range" id="tempo" min="70" max="170" value="110" aria-label="Tempo">
+        <span class="tp">bar <b id="barno">1</b></span>
+        <button class="daw-play" id="dawplay" aria-label="Play / stop">▶</button>
+      </div>
+      <div class="sgrid" id="sgrid"></div>
+      <div class="daw-foot" id="dawfoot">A miniature Session View. Every click here maps to a real op: <span class="op">clipslot.fire</span></div>
+    </div>
+  </div>
+</section>
+
+<div class="ticker" aria-hidden="true"><div class="track" id="tickertrack"></div></div>
+<section id="how" class="scrolly">
+<div class="scrolly-pin">
+  <p class="eyebrow">Architecture</p>
+  <h2>Four hops, one socket, zero contention.</h2>
+  <p>Click any node to learn its job — then press <strong>Send an op</strong> and watch a request travel the wire and its result come back.</p>
+  <div class="pipe-wrap" data-explore="pipe">
+    <div class="pipe" id="pipe">
+      <button class="node" data-n="0"><span class="nm">ableton-cli / ableton-mcp</span><span class="rl">the two thin front-ends</span><span class="pt">generated from one registry</span></button>
+      <span class="wire"><i class="pkt"></i></span>
+      <button class="node" data-n="1"><span class="nm">abletond</span><span class="rl">the broker daemon</span><span class="pt">unix socket · leases · timeouts</span></button>
+      <span class="wire"><i class="pkt"></i></span>
+      <button class="node" data-n="2"><span class="nm">remote script</span><span class="rl">Python, inside Live's CPython</span><span class="pt">tcp 127.0.0.1:9882</span></button>
+      <span class="wire"><i class="pkt"></i></span>
+      <button class="node" data-n="3"><span class="nm">Ableton Live 12</span><span class="rl">the Live Object Model</span><span class="pt">main-thread mutations</span></button>
+    </div>
+    <div class="sendrow">
+      <select id="opsel" aria-label="Choose an op to send">
+        <option value="transport.set_tempo {tempo: 96}">transport.set_tempo</option>
+        <option value="clipslot.create_clip {track: 0, slot: 0, length: 4}">clipslot.create_clip</option>
+        <option value="notes.add {track: 0, slot: 0, notes: […]}">notes.add</option>
+        <option value="mixer.set_volume {track: 0, value: 0.7}">mixer.set_volume</option>
+      </select>
+      <button class="btn primary" id="sendop">Send an op ⚡</button>
+      <span class="hint" id="pipestatus"></span>
+    </div>
+    <div class="pipe-detail panel" id="pipedetail">
+      <h4>Pick a node ↑</h4>
+      <p>Each hop has exactly one job. The chain is: <strong>front-end → broker → remote script → Live</strong>.</p>
+    </div>
+  </div>
+</div>
+</section>
+<section id="install">
+  <p class="eyebrow">Setup · macOS</p>
+  <h2>Four steps to a wired-up Live.</h2>
+  <p>Work through them in order and check each one off — the copy buttons grab the exact command.</p>
+  <div class="inst" data-explore="install">
+    <div class="st" id="st1">
+      <span class="num"></span>
+      <div>
+        <h3>Build the Go binaries</h3>
+        <div class="codebox">make build        <span class="cm"># → ./bin/{abletond, ableton-cli, ableton-mcp}</span><button class="copy" data-c="make build">copy</button></div>
+        <button class="btn mark" data-st="st1">Mark done ✓</button>
+      </div>
+    </div>
+    <div class="st" id="st2">
+      <span class="num"></span>
+      <div>
+        <h3>Install the remote script into Live</h3>
+        <div class="codebox">make install-remote-script   <span class="cm"># → ~/Music/Ableton/User Library/Remote Scripts</span><button class="copy" data-c="make install-remote-script">copy</button></div>
+        <p style="font-size:13.5px;margin:10px 0 0">Then <strong>restart Live</strong> (it only scans control surfaces at launch) and in <strong>Preferences → Link, Tempo &amp; MIDI</strong> pick <code>AbletonAI_RemoteScript</code> in a free Control Surface row, with Input/Output set to <strong>None</strong>. Live's log will report <code>listening on 127.0.0.1:9882</code>.</p>
+        <button class="btn mark" data-st="st2">Mark done ✓</button>
+      </div>
+    </div>
+    <div class="st" id="st3">
+      <span class="num"></span>
+      <div>
+        <h3>Run the broker</h3>
+        <div class="codebox">./bin/abletond               <span class="cm"># foreground…</span>
+make install-service         <span class="cm"># …or as a self-restarting launchd service</span>
+export ABLETON_BROKER_SOCKET="$HOME/.local/run/abletond.sock"  <span class="cm"># if using the service</span><button class="copy" data-c='make install-service
+export ABLETON_BROKER_SOCKET="$HOME/.local/run/abletond.sock"'>copy</button></div>
+        <button class="btn mark" data-st="st3">Mark done ✓</button>
+      </div>
+    </div>
+    <div class="st" id="st4">
+      <span class="num"></span>
+      <div>
+        <h3>Say hello</h3>
+        <div class="codebox">./bin/ableton-cli session info   <span class="cm"># proves the whole chain: CLI → broker → Live</span><button class="copy" data-c="./bin/ableton-cli session info">copy</button></div>
+        <p style="font-size:13.5px;margin:10px 0 0">If that prints your set's state as JSON, everything is wired. If not, jump to <a href="#debug">Troubleshoot</a>.</p>
+        <button class="btn mark" data-st="st4">Mark done ✓</button>
+      </div>
+    </div>
+  </div>
+</section>
+<section id="tour">
+  <p class="eyebrow">Guided tour</p>
+  <h2>Drive Live from the terminal — try it right here.</h2>
+  <p>This simulated terminal runs the real command sequence from the README, and the mini Live set on the right reacts exactly as Live would. Press <strong>Run next ↵</strong> (or click any step) and watch both sides.</p>
+  <div class="tour" data-explore="tour">
+    <div class="term">
+      <div class="term-bar"><i></i><i></i><i></i><span>zsh — ableton-cli</span></div>
+      <div class="term-out" id="termout"><span class="ps">➜ </span><span class="cur"></span></div>
+      <div class="term-foot">
+        <button class="btn primary" id="runstep">Run next ↵</button>
+        <button class="btn" id="resetterm">Reset</button>
+        <span class="hint" id="stepcount">step 0 / 8</span>
+      </div>
+    </div>
+    <div>
+      <div class="mini" id="mini">
+        <div class="mini-tp"><span class="pl"></span> <span><b id="mtempo">120.0</b> BPM</span><span style="margin-left:auto">mini Live set</span></div>
+        <div class="mini-body" id="minibody"></div>
+      </div>
+      <div class="steps" id="steplist"></div>
+    </div>
+  </div>
+  <h3>Three tricks worth memorizing</h3>
+  <div class="tblwrap"><table class="tbl">
+    <tr><th>You want</th><th>You type</th><th></th></tr>
+    <tr><td>address by name, not index</td><td>--track-by name --track-name "Bass"</td><td>works on every track-scoped op</td></tr>
+    <tr><td>machine-readable output</td><td>--json | jq '.tracks[].name'</td><td>compact single-line JSON</td></tr>
+    <tr><td>watch Live in real time</td><td>watch song.tempo transport.is_playing</td><td>streams LOM push events until ⌃C</td></tr>
+  </table></div>
+</section>
+<section id="ops">
+  <p class="eyebrow">The surface</p>
+  <h2>All <span style="color:var(--amber)">244</span> operations, searchable.</h2>
+  <p>Every op below exists three ways at once: a wire op (<code>area.op_name</code>), an MCP tool (<code>area_op_name</code>) and a CLI command (<code>ableton-cli area op-name</code>) — generated from one registration. <strong>Click a card</strong> to see all three spellings.</p>
+  <div data-explore="ops">
+    <div class="ex-controls">
+      <input type="search" id="opsearch" placeholder="Search ops… try “tempo”, “fire”, “envelope”, “warp”" aria-label="Search operations">
+      <div class="mutfilter" id="mutfilter">
+        <button class="chip on" data-m="">all</button>
+        <button class="chip" data-m="read">read</button>
+        <button class="chip" data-m="mutate">mutate</button>
+        <button class="chip" data-m="main_thread_read">main-thread read</button>
+      </div>
+    </div>
+    <div class="areas" id="areachips"></div>
+    <div class="ex-count"><b id="excount">244</b> ops shown <span id="exfilters"></span></div>
+    <div class="oplist" id="oplist"></div>
+  </div>
+</section>
+<section id="mcp">
+  <p class="eyebrow">LLM clients · MCP</p>
+  <h2>Or skip the flags — just ask.</h2>
+  <p><code>ableton-mcp</code> speaks MCP over stdio and exposes every op as a tool. Register it once with your client:</p>
+  <div class="codebox">claude mcp add ableton -- /absolute/path/to/bin/ableton-mcp<button class="copy" data-c="claude mcp add ableton -- /absolute/path/to/bin/ableton-mcp">copy</button></div>
+  <p style="margin-top:14px">Then talk to Live in plain language. <strong>Pick a prompt</strong> below to watch how it decomposes into tool calls:</p>
+  <div class="chat" data-explore="mcp">
+    <div class="chat-log" id="chatlog">
+      <div class="bub asst">Connected to Live 12 via ableton — 244 tools available. What are we making?</div>
+    </div>
+    <div class="chat-foot" id="chatprompts">
+      <button class="btn" data-demo="0">"Set tempo to 96 and add a house kick pattern"</button>
+      <button class="btn" data-demo="1">"Turn the Bass track down and pan it left"</button>
+      <button class="btn" data-demo="2">"Delete all my tracks" <span style="color:var(--danger)">(watch it fail)</span></button>
+    </div>
+  </div>
+  <p style="margin-top:16px">The tool list is <strong>capability-gated, fail-closed</strong>: ops your Live version or script build can't support are removed rather than left to fail — and anything genuinely infeasible via the LOM (like programmatic save) returns a structured <code>E_UNSUPPORTED</code>, never a faked success.</p>
+</section>
+<section id="safety">
+  <p class="eyebrow">Safety</p>
+  <h2>Guardrails you can feel.</h2>
+  <p>Agents move faster than you can review. Two protections are on by default — try to break both.</p>
+  <div class="lab">
+    <div class="panel" data-explore="fader">
+      <h3 style="margin-top:0">① The volume ceiling</h3>
+      <p style="font-size:13.5px">Volume is normalized <strong>0..1</strong> (not dB — <code>0.85 ≈ 0 dB</code> unity). <strong>Drag the fader past the ceiling</strong> and watch the broker clamp it.</p>
+      <div class="bigfader">
+        <div class="bf-track" id="bftrack" style="--v:.6" role="slider" aria-label="Volume" aria-valuemin="0" aria-valuemax="1" aria-valuenow="0.6" tabindex="0">
+          <div class="bf-fill"></div>
+          <div class="bf-ceiling"></div>
+          <div class="bf-handle"></div>
+        </div>
+        <div class="bf-read">
+          <span>mixer.set_volume</span>
+          <span class="v" id="bfval">0.60</span>
+          <span id="bfdb">≈ −7.2 dB</span>
+          <label class="switch"><input type="checkbox" id="allowloud"><span class="tr"></span>-allow-loud</label>
+        </div>
+      </div>
+      <div class="codebox labjson" id="faderjson"><span class="cm">// drag the fader, then release…</span></div>
+    </div>
+    <div class="panel" data-explore="destr">
+      <h3 style="margin-top:0">② Destructive ops are refused</h3>
+      <p style="font-size:13.5px">Deletes and clears can be <strong>irreversible</strong>, so <code>abletond</code> rejects them from <em>every</em> client unless started with <code>-allow-destructive</code>. Try it:</p>
+      <div style="display:flex;gap:10px;align-items:center;flex-wrap:wrap;margin:16px 0">
+        <button class="btn danger" id="trydelete">▸ track delete --track-index 2</button>
+        <label class="switch"><input type="checkbox" id="allowdestr"><span class="tr"></span>-allow-destructive</label>
+      </div>
+      <div class="codebox labjson" id="destrjson"><span class="cm">// press the button…</span></div>
+      <p style="font-size:12.5px;margin-top:14px" class="hint">Golden rule: save first, work on a copy, keep a limiter on your master.</p>
+    </div>
+  </div>
+</section>
+<section id="debug">
+  <p class="eyebrow">Troubleshooting</p>
+  <h2>Which hop is broken?</h2>
+  <p>Every failure lives at exactly one hop of the chain. <strong>Click your symptom</strong> and the chain lights up where to look.</p>
+  <div data-explore="debug">
+    <div class="sym" id="symptoms">
+      <button class="btn" data-sym="0">connection refused on broker socket</button>
+      <button class="btn" data-sym="1">broker runs, but ops can't reach Live</button>
+      <button class="btn" data-sym="2">one op returns E_UNSUPPORTED</button>
+      <button class="btn" data-sym="3">a delete op is rejected</button>
+      <button class="btn" data-sym="4">volume set comes back "clamped"</button>
+    </div>
+    <div class="hopchain" id="hopchain">
+      <span class="hop" data-h="0">CLI / MCP</span><span class="hoparrow">→</span>
+      <span class="hop" data-h="1">abletond</span><span class="hoparrow">→</span>
+      <span class="hop" data-h="2">remote script :9882</span><span class="hoparrow">→</span>
+      <span class="hop" data-h="3">Live</span>
+    </div>
+    <div class="diag-fix panel" id="diagfix"><p class="hint">Pick a symptom above.</p></div>
+    <p style="margin-top:16px" class="hint">Verbose logs everywhere: <span class="k">abletond -debug</span> or <span class="k">ABLETON_DEBUG=1</span>.</p>
+  </div>
+</section>
+<section id="ready">
+  <p class="eyebrow">Final boss</p>
+  <h2>Three questions before you touch a real set.</h2>
+  <div class="quiz" data-explore="quiz" id="quiz">
+    <div class="q" data-a="1">
+      <div class="qq">1 · You set a track's volume to 1.0. What happens by default?</div>
+      <div class="opts">
+        <button class="btn">It's set — 1.0 is just unity</button>
+        <button class="btn">It's clamped to ~0.85 (≈0 dB) and reports "clamped"</button>
+        <button class="btn">The op errors out entirely</button>
+      </div>
+      <p class="hint" style="display:none;margin-top:8px"></p>
+    </div>
+    <div class="q" data-a="2">
+      <div class="qq">2 · An agent calls <code>track_delete</code>. Out of the box, the broker…</div>
+      <div class="opts">
+        <button class="btn">Deletes it — the agent knows best</button>
+        <button class="btn">Asks you to confirm in Live</button>
+        <button class="btn">Refuses: destructive ops need -allow-destructive</button>
+      </div>
+      <p class="hint" style="display:none;margin-top:8px"></p>
+    </div>
+    <div class="q" data-a="0">
+      <div class="qq">3 · An op returns E_UNSUPPORTED. That means…</div>
+      <div class="opts">
+        <button class="btn">Fail-closed gating: your Live version / the LOM genuinely can't do it</button>
+        <button class="btn">A bug — file an issue</button>
+        <button class="btn">The broker isn't running</button>
+      </div>
+      <p class="hint" style="display:none;margin-top:8px"></p>
+    </div>
+  </div>
+  <div class="stamp" id="stamp">READY ✓ GO MAKE NOISE</div>
+  <p style="margin-top:26px">Next stops: the full <strong>operations catalog</strong> (<code>docs/ops-catalog.md</code>), the wire spec (<code>docs/protocol-v2.md</code>), and <code>ableton-cli --help</code> — always complete, always generated.</p>
+</section>
+<section id="colophon" class="about">
+  <p class="eyebrow">Colophon · who built this</p>
+  <h2>Csongor Vogel — Paprika Studio</h2>
+  <p class="lede">Engineer &amp; producer building agent-native tooling for music production. ableton-ai is a study in making a DAW a first-class, <em>safe</em> target for autonomous LLM agents.</p>
+  <div class="social">
+    <a href="https://github.com/gerfalcon" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 0C3.58 0 0 3.58 0 8c0 3.54 2.29 6.53 5.47 7.59.4.07.55-.17.55-.38 0-.19-.01-.82-.01-1.49-2.01.37-2.53-.49-2.69-.94-.09-.23-.48-.94-.82-1.13-.28-.15-.68-.52-.01-.53.63-.01 1.08.58 1.23.82.72 1.21 1.87.87 2.33.66.07-.52.28-.87.51-1.07-1.78-.2-3.64-.89-3.64-3.95 0-.87.31-1.59.82-2.15-.08-.2-.36-1.02.08-2.12 0 0 .67-.21 2.2.82.64-.18 1.32-.27 2-.27s1.36.09 2 .27c1.53-1.04 2.2-.82 2.2-.82.44 1.1.16 1.92.08 2.12.51.56.82 1.27.82 2.15 0 3.07-1.87 3.75-3.65 3.95.29.25.54.73.54 1.48 0 1.07-.01 1.93-.01 2.2 0 .21.15.46.55.38A8.01 8.01 0 0 0 16 8c0-4.42-3.58-8-8-8Z"/></svg>github.com/gerfalcon</a>
+    <a href="https://github.com/paprikastudio" target="_blank" rel="noopener"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M8 1a7 7 0 1 0 0 14A7 7 0 0 0 8 1Zm0 2.5a1.2 1.2 0 1 1 0 2.4 1.2 1.2 0 0 1 0-2.4ZM10.5 12h-5v-1h1.5V8H6V7h3v4h1.5v1Z"/></svg>paprikastudio</a>
+    <a href="mailto:gerfalcon.vogel@gmail.com"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M1 3h14a1 1 0 0 1 1 1v8a1 1 0 0 1-1 1H1a1 1 0 0 1-1-1V4a1 1 0 0 1 1-1Zm7 5.5L14.7 4H1.3L8 8.5Zm0 1.7L1 5.6V12h14V5.6L8 10.2Z" transform="translate(0,0)"/></svg>gerfalcon.vogel@gmail.com</a>
+  </div>
+  <div class="about-grid">
+    <div class="panel spot">
+      <h3 style="margin-top:0">Engineering spec sheet</h3>
+      <dl class="spec">
+        <dt>Core stack</dt>
+        <dd>Go 1.26 <span class="d">·</span> cobra CLI <span class="d">·</span> official MCP go-sdk (stdio) <span class="d">·</span> Python (Live 12's embedded CPython 3.11, stdlib-only)</dd>
+        <dt>The one pattern everything hangs on</dt>
+        <dd><b>registry.Register[Params, Result]</b> — each op declared once, generically typed; <b>mcpgen</b> and <b>cligen</b> project the same struct into a JSON-Schema MCP tool and a cobra command. <b>registry.SelfTest</b> parity checks make drift a test failure, not a code review.</dd>
+        <dt>Wire protocol</dt>
+        <dd>v2 "CFTE+": length-prefixed JSON frames, request/response envelopes, closed error taxonomy, pagination + streaming, LOM subscribe-push events, cancellation. <b>MutationClass travels on the wire</b> so the Python side routes socket-thread reads vs main-thread mutations correctly.</dd>
+        <dt>Concurrency &amp; safety model</dt>
+        <dd>abletond owns the single TCP socket; per-scope <b>leases</b> (TTL 5s) serialize writers, incl. a union-scope lease for <b>system.batch</b> pseudo-transactions. Capability sets are <b>fail-closed</b> (op ∈ script ops ∧ caps ∧ MinLive). Destructive gate + volume ceiling enforced broker-side so every client inherits them.</dd>
+        <dt>Testing without Ableton</dt>
+        <dd><b>FakeLive / FakeTransport</b> exercise the full Go stack; a stdlib-only Python suite covers the remote script; go test -race + gofmt + a staleness check on the generated ops catalog form the quality gate — all green before any merge.</dd>
+      </dl>
+    </div>
+    <div class="panel spot">
+      <h3 style="margin-top:0">How it was built — agentic workflow</h3>
+      <dl class="spec">
+        <dt>Issue tracking: beads (bd)</dt>
+        <dd>Every unit of work is a bead in a local Dolt DB — <b>bd ready</b> → <b>bd update --claim</b> → <b>bd close</b>. <b>bd remember</b> holds persistent agent knowledge (wire contracts, LOM gotchas) that survives context resets.</dd>
+        <dt>Parallel epics, strict lanes</dt>
+        <dd>Features built concurrently in <b>bd worktree</b>s (epic/&lt;name&gt; branches sharing one beads DB). Each area owns only <b>ops/&lt;area&gt;.go</b> + <b>lom/&lt;area&gt;.go</b>; all of remote_script/ is a single Python lane; shared files are merge-conflict-free by construction.</dd>
+        <dt>Merge discipline</dt>
+        <dd>merge master into your epic first, re-run the gate (the later merger owns the integration fix), then --no-ff into master, gate again. <b>Master is never red.</b></dd>
+        <dt>Verified against reality</dt>
+        <dd>LOM attribute names checked against Live 12.3 <b>.pyi stubs</b> and the Cycling '74 API ref before implementation — an H1–H29 hardening checklist caught the classic traps (legacy set_notes, dB vs normalized volume, read-only is_active).</dd>
+        <dt>Sensational stat</dt>
+        <dd>244 ops × 2 front-ends × 0 hand-written tools. The MCP gateway ships a 3-tool mode (find_ops / describe_ops / call_op) that cuts standing LLM context from ~17k to ~0.4k tokens.</dd>
+      </dl>
+      <div class="gitgraph" style="margin-top:16px">
+        <span class="n">●</span> mcp: 3-tool gateway default <span class="m">— context ~17k→~0.4k</span><br>
+        <span class="n">●</span> rs-scheduler: self-healing heartbeat<br>
+        <span class="n">●</span> ops/broker: system.batch <span class="m">— pseudo-transaction under a union-scope lease</span>
+      </div>
+    </div>
+  </div>
+</section>
+
+<div class="foot">ableton-ai · Apache-2.0 · unofficial &amp; unaffiliated with Ableton AG · coexists with other control surfaces (own port 9882, own script dir)</div>
+</main></div><div class="toast" id="toast" role="status"></div><script type="module" src="/portfolio/ableton-ai/_astro/Layout.astro_astro_type_script_index_0_lang.BzxWYofe.js"></script></body></html>
